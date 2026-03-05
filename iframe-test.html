@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>iFrame Tester</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --panel: #111118;
+      --border: #222230;
+      --accent: #00ffaa;
+      --accent2: #7b61ff;
+      --text: #e8e8f0;
+      --muted: #555570;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 10% 0%, rgba(0,255,170,0.04) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 50% at 90% 100%, rgba(123,97,255,0.05) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 10;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .logo {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    .url-form {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0 4px 0 12px;
+      transition: border-color 0.2s;
+    }
+
+    .url-form:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0,255,170,0.08);
+    }
+
+    .url-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    #url-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      padding: 9px 0;
+    }
+
+    #url-input::placeholder { color: var(--muted); }
+
+    .btn-load {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 16px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .btn-load:hover { opacity: 0.85; }
+    .btn-load:active { transform: scale(0.97); }
+
+    .controls {
+      position: relative;
+      z-index: 10;
+      padding: 8px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ctrl-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 120px;
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 6px rgba(0,255,170,0.5);
+      cursor: pointer;
+    }
+
+    .val-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--accent);
+      min-width: 42px;
+    }
+
+    .preset-btns {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .preset {
+      position: relative;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 4px 10px 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s;
+      line-height: 1;
+      text-align: center;
+    }
+
+    .preset:hover, .preset.active {
+      border-color: var(--accent2);
+      color: var(--accent2);
+      background: rgba(123,97,255,0.08);
+    }
+
+    .preset-sub {
+      position: absolute;
+      bottom: 3px;
+      left: 0;
+      right: 0;
+      font-size: 8px;
+      color: var(--muted);
+      text-align: center;
+      letter-spacing: 0.03em;
+      pointer-events: none;
+    }
+
+    .preset:hover .preset-sub,
+    .preset.active .preset-sub {
+      color: var(--accent2);
+      opacity: 0.7;
+    }
+
+    .status-dot {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .dot.loading { background: #ffa500; box-shadow: 0 0 6px #ffa500; animation: blink 0.8s ease-in-out infinite; }
+    .dot.ok { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+    .dot.error { background: #ff4466; box-shadow: 0 0 6px #ff4466; }
+
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    .viewport {
+      flex: 1;
+      overflow: auto;
+      padding: 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .viewport-inner {
+      display: flex;
+      justify-content: center;
+      min-width: max-content;
+      min-height: 100%;
+      padding-bottom: 20px;
+    }
+
+    .frame-wrapper {
+      position: relative;
+      background: #fff;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow:
+        0 0 0 1px var(--border),
+        0 20px 60px rgba(0,0,0,0.5),
+        0 0 80px rgba(0,255,170,0.03);
+      flex-shrink: 0;
+      align-self: flex-start;
+    }
+
+    .empty-state {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 13px;
+      pointer-events: none;
+      background: #111118;
+      border-radius: 6px;
+    }
+
+    .empty-icon {
+      font-size: 36px;
+      opacity: 0.3;
+    }
+
+    #preview-frame {
+      width: 100%;
+      display: block;
+      border: none;
+      background: #fff;
+    }
+
+    .resize-handle {
+      position: absolute;
+      right: -6px;
+      bottom: -6px;
+      width: 20px;
+      height: 20px;
+      cursor: se-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .resize-handle::before {
+      content: '';
+      width: 10px;
+      height: 10px;
+      border-right: 2px solid var(--accent);
+      border-bottom: 2px solid var(--accent);
+      opacity: 0.5;
+      transition: opacity 0.2s;
+    }
+
+    .resize-handle:hover::before { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">iFrame Tester</div>
+  <div class="url-form">
+    <span class="url-label">URL</span>
+    <input id="url-input" type="text" placeholder="http://192.168.50.142:4200/dashboard" value="http://192.168.50.142:4200/dashboard" />
+    <button class="btn-load" onclick="loadUrl()">Load</button>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="control-group">
+    <span class="ctrl-label">Width</span>
+    <div class="slider-wrap">
+      <input type="range" id="w-slider" min="300" max="1920" value="900" oninput="resizeFrame()">
+      <span class="val-badge" id="w-val">900px</span>
+    </div>
+  </div>
+  <div class="control-group">
+    <span class="ctrl-label">Height</span>
+    <div class="slider-wrap">
+      <input type="range" id="h-slider" min="200" max="1920" value="600" oninput="resizeFrame()">
+      <span class="val-badge" id="h-val">600px</span>
+    </div>
+  </div>
+  <div class="control-group">
+    <span class="ctrl-label">Preset</span>
+    <div class="preset-btns">
+      <button class="preset" id="p-full"    onclick="setPresetFull('p-full')">
+        Full
+        <span class="preset-sub">viewport</span>
+      </button>
+      <button class="preset" id="p-ip16pm" onclick="setPreset(440, 956, 'p-ip16pm')">
+        iPhone 16 Pro Max
+        <span class="preset-sub">440 × 956</span>
+      </button>
+      <button class="preset" id="p-ip16"   onclick="setPreset(393, 852, 'p-ip16')">
+        iPhone 16
+        <span class="preset-sub">393 × 852</span>
+      </button>
+      <button class="preset" id="p-s25u"   onclick="setPreset(412, 915, 'p-s25u')">
+        Galaxy S25 Ultra
+        <span class="preset-sub">412 × 915</span>
+      </button>
+      <button class="preset" id="p-s25"    onclick="setPreset(360, 780, 'p-s25')">
+        Galaxy S25
+        <span class="preset-sub">360 × 780</span>
+      </button>
+    </div>
+  </div>
+  <div class="status-dot">
+    <div class="dot" id="status-dot"></div>
+    <span id="status-text">Waiting</span>
+  </div>
+</div>
+
+<div class="viewport" id="viewport">
+  <div class="viewport-inner">
+    <div class="frame-wrapper" id="frame-wrapper" style="width:900px; height:600px;">
+      <div class="empty-state" id="empty-state">
+        <div class="empty-icon">⬚</div>
+        <span>Enter a URL and press Load</span>
+      </div>
+      <iframe id="preview-frame" style="height:600px; display:none;"></iframe>
+      <div class="resize-handle" id="resize-handle"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function loadUrl() {
+    const raw = document.getElementById('url-input').value.trim();
+    if (!raw) return;
+
+    const url = raw.startsWith('http://') || raw.startsWith('https://') ? raw : 'http://' + raw;
+    document.getElementById('url-input').value = url;
+
+    const frame = document.getElementById('preview-frame');
+    const empty = document.getElementById('empty-state');
+    const dot = document.getElementById('status-dot');
+    const statusText = document.getElementById('status-text');
+
+    dot.className = 'dot loading';
+    statusText.textContent = 'Loading...';
+    empty.style.display = 'none';
+    frame.style.display = 'block';
+
+    frame.onload = () => { dot.className = 'dot ok'; statusText.textContent = 'Loaded'; };
+    frame.onerror = () => { dot.className = 'dot error'; statusText.textContent = 'Failed'; };
+    frame.src = url;
+  }
+
+  function applySize(w, h) {
+    w = Math.max(300, Math.min(1920, Math.round(w)));
+    h = Math.max(200, Math.min(1920, Math.round(h)));
+    document.getElementById('w-slider').value = w;
+    document.getElementById('h-slider').value = h;
+    document.getElementById('w-val').textContent = w + 'px';
+    document.getElementById('h-val').textContent = h + 'px';
+    document.getElementById('frame-wrapper').style.width = w + 'px';
+    document.getElementById('frame-wrapper').style.height = h + 'px';
+    document.getElementById('preview-frame').style.height = h + 'px';
+  }
+
+  function clearPresets() {
+    document.querySelectorAll('.preset').forEach(b => b.classList.remove('active'));
+  }
+
+  function resizeFrame() {
+    isFullMode = false;
+    const w = parseInt(document.getElementById('w-slider').value);
+    const h = parseInt(document.getElementById('h-slider').value);
+    applySize(w, h);
+    clearPresets();
+  }
+
+  function setPreset(w, h, id) {
+    isFullMode = false;
+    applySize(w, h);
+    clearPresets();
+    document.getElementById(id).classList.add('active');
+  }
+
+  let isFullMode = false;
+
+  function setPresetFull(id) {
+    isFullMode = true;
+    applyFull();
+    clearPresets();
+    document.getElementById(id).classList.add('active');
+  }
+
+  function applyFull() {
+    const vp = document.getElementById('viewport');
+    applySize(vp.clientWidth - 40, vp.clientHeight - 40);
+  }
+
+  window.addEventListener('resize', () => {
+    if (isFullMode) applyFull();
+  });
+
+  document.getElementById('url-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') loadUrl();
+  });
+
+  const handle = document.getElementById('resize-handle');
+  const wrapper = document.getElementById('frame-wrapper');
+
+  handle.addEventListener('mousedown', e => {
+    e.preventDefault();
+    const startX = e.clientX, startY = e.clientY;
+    const startW = wrapper.offsetWidth, startH = wrapper.offsetHeight;
+
+    function onMove(e) {
+      isFullMode = false;
+      applySize(startW + e.clientX - startX, startH + e.clientY - startY);
+      clearPresets();
+    }
+
+    function onUp() {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+    }
+
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  });
+</script>
+
+</body>
+</html>
